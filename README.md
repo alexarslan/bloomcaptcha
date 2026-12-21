@@ -11,7 +11,7 @@ A plant grows as your visitor holds a button. A separate [ALTCHA](https://github
 Run in the Next.js project root, beside `package.json`. Use Node 20+ compatible with your Next.js release, React 18+, and HTTPS or localhost. The scoped package is installed directly from this repository. No npm registry release is required.
 
 ```sh
-npm install github:alexarslan/bloomcaptcha#v0.1.0
+npm install github:alexarslan/bloomcaptcha#v0.1.1
 npx --no-install bloomcaptcha init
 ```
 
@@ -85,7 +85,7 @@ All four props are optional. Values are case-sensitive. These two examples are e
 
 These timings describe the artwork. The browser still needs to finish computing the proof. **Ready** means the proof can be submitted. The server makes the acceptance decision.
 
-- **Hold** — Releasing early cancels the attempt. Press Enter or Space on the focused button, or select **Use a single tap**, to finish without holding. The sun moves across the sky during growth. Reduced-motion preferences suppress intermediate artwork frames.
+- **Hold** — Releasing early cancels the attempt. Press Enter or Space on the focused button, or select **Use a single tap**, to finish without holding. The sun moves across the sky during growth. In the seed variant, a brief sunshower waters the sprout during hold and tap animations. Reduced-motion preferences suppress intermediate artwork frames.
 - **Tap** — Click or tap once. Releasing the pointer does not cancel the animation.
 - **Auto** — Requests a challenge on mount and form reset, using processing power before the visitor interacts. It skips the gradual animation. Invisible always uses this behavior, even though the standalone demo simulates a check on submission.
 
@@ -150,7 +150,7 @@ export function ContactCheck() {
 }
 ```
 
-Version 0.1.0 accepts only the four documented props. For spacing or width, wrap the component in a styled container. It does not forward `className`, `style`, `name` or arbitrary attributes. There are no configurable durations, custom labels, color props or verification callbacks in this release.
+Version 0.1.1 accepts only the four documented props. For spacing or width, wrap the component in a styled container. It does not forward `className`, `style`, `name` or arbitrary attributes. There are no configurable durations, custom labels, color props or verification callbacks in this release.
 
 ## Server API
 
@@ -219,4 +219,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
 Open [index.html](./index.html) locally for the **simulated** form and artwork. The HTML demo does not use the package or send data. The React component above uses the real challenge route.
 
-Run `npm ci` and `npm test` in this repo to exercise the verifier. For local installation, run `npm pack`, then in the target project run `npm install /absolute/path/to/bloomingbrands-bloomcaptcha-0.1.0.tgz` followed by the same init command.
+Run `npm ci` and `npm test` in this repo to exercise the verifier. For local installation, run `npm pack`, then in the target project run `npm install /absolute/path/to/bloomingbrands-bloomcaptcha-0.1.1.tgz` followed by the same init command.
