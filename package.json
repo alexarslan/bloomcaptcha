@@ -1,0 +1,30 @@
+{
+  "name": "@bloomingbrands/bloomcaptcha",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "bloomcaptcha": "./init.js"
+  },
+  "exports": {
+    ".": "./client.js",
+    "./server": "./server.js"
+  },
+  "files": [
+    "client.js",
+    "scene.js",
+    "server.js",
+    "init.js",
+    "*.d.ts",
+    "index.html"
+  ],
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "dependencies": {
+    "altcha-lib": "2.10.0"
+  }
+}

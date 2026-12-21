@@ -1,0 +1,196 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BloomCaptcha · Verification playground</title><link rel="icon" href="data:,">
+<style>
+html,body{background:#f8faf3;color:#143e32;margin:0;font:15px Arial,sans-serif}
+*{box-sizing:border-box}
+body{min-height:100svh;display:flex;flex-direction:column}
+header,footer,nav,button,.brand{display:flex;align-items:center}
+header,footer{justify-content:space-between;padding:24px 5vw}
+.brand{font-size:30px;letter-spacing:-1.7px;font-weight:700;gap:8px}
+small,footer{font-size:13px;color:#526b5e}
+main{margin:auto;text-align:center;width:min(94%,620px);padding:18px 0}
+h1{font:normal clamp(40px,6vw,76px)/1 Georgia;letter-spacing:-.06em;margin:0 0 28px}
+em{color:#397955}
+nav{padding:4px;background:#e6eddf;border-radius:40px;margin:auto;width:fit-content}
+button{cursor:pointer;border:none;background:none;color:inherit;justify-content:center;gap:8px;font:600 14px Arial;border-radius:40px;min-height:44px;padding:0 19px}
+button:hover{background:#143e320d}
+button:focus-visible{outline:3px solid #9572df;outline-offset:3px}
+[aria-pressed=true]{background:white!important;box-shadow:0 2px 5px #163d301a}
+section{margin:26px auto 12px;background:white;border:1px solid #dce6d9;border-radius:30px;padding:10px 10px 16px;max-width:434px;box-shadow:0 18px 42px -24px #24493549}
+figure{border-radius:22px;margin:0;background:linear-gradient(#d9eeea,#faf7ce);overflow:hidden}
+figure svg{display:block;width:100%}
+#action{position:relative;overflow:hidden;isolation:isolate;background:#124833;color:white;width:calc(100% - 24px);margin:17px auto 6px;height:54px;font-size:16px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#action:before{content:'';position:absolute;inset:0;background:#36865e;transform:scaleX(var(--p,0));transform-origin:left;z-index:-1}
+#action:hover{background:#205e44}
+#alt{margin:auto;color:#48695a;font-weight:400}
+footer{gap:16px}
+@media(max-width:480px){nav button{padding:0 clamp(6px,2.2vw,11px);font-size:clamp(11px,3.3vw,13px)}header,footer{padding:16px}footer{font-size:11px}section{margin-top:18px}h1{margin-bottom:20px}main{padding:8px 0}}
+
+[hidden]{display:none!important}
+#view{margin-left:auto;border:1px solid #cedaca}
+.form h1{font-size:46px;margin-bottom:16px}
+.form main{padding:0;width:min(94%,460px)}
+.form form{margin:16px auto;background:white;border:1px solid #dde6db;padding:22px;border-radius:24px;box-shadow:0 12px 40px #143e320c}
+label{display:block;text-align:left;font-size:13px;font-weight:600;margin-bottom:14px}
+input,textarea{display:block;width:100%;font:16px Arial;color:inherit;border:1px solid #cddace;border-radius:10px;padding:11px;margin-top:6px;resize:vertical}
+.form section{display:grid;grid-template-columns:38% 1fr;gap:5px 12px;align-items:center;margin:0;padding:9px;border-radius:17px;box-shadow:none;background:#f8faf3}
+.form figure{grid-row:1/4;border-radius:10px}
+.form #action{margin:0;width:100%;height:44px;font-size:14px}
+.form #action{background:#d9edb9;color:#163c2b}.form #action:before{background:#abd780}.form #action:hover{background:#cbe79f}body:not(.form) section{padding-bottom:4px}.form #hint{font-size:12px;line-height:1.3}
+.form #alt{font-size:12px;min-height:30px;padding:0}
+#send,#again{background:#143e32;color:white;width:100%;margin-top:16px;height:48px}
+#receipt{padding:38px 10px}
+@media(max-width:480px){.form form{padding:14px}header button{padding:0 9px;font-size:12px}.brand{font-size:23px}.form h1{font-size:38px}.form section{gap:4px 8px}}
+</style>
+<header><div class="brand"><svg width="36" height="36" viewBox="-20 -20 40 40" id="mark"></svg>Bloom</div><button id="view">Playground</button><button id="reset"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg>Reset</button></header>
+<main>
+<h1>A little proof of <em>life.</em></h1>
+<nav aria-label="Experience"><button>Hold to Bloom</button><button>Seed</button><button>Checkbox</button><button>Invisible</button></nav>
+<form id="contact">
+<div id="fields">
+<label>Your name<input required value="Sam Rivera"></label>
+<label>Email address<input type="email" required value="sam@example.com"></label>
+<label>Message<textarea rows="2" required>I'd love to discuss a new website for our studio.</textarea></label>
+</div>
+<section>
+<figure><svg viewBox="0 0 420 288" aria-hidden="true">
+<defs>
+<linearGradient id="petal" x2="0" y2="1"><stop stop-color="#ffac96"/><stop offset="1" stop-color="#ed4934"/></linearGradient>
+<filter id="grain"><feTurbulence baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<g id="sun" transform="translate(358 150)">
+<circle r="52" fill="#fff3aa" opacity=".24"/>
+<circle r="40" fill="#fff3aa" opacity=".42"/>
+<circle id="disc" r="30" fill="#ffcf70"/>
+</g>
+<g fill="#fff" opacity=".75"><path d="M22 79q3-13 21-13a23 23 0 0 1 44-5q18-4 25 18Z"/><path d="M317 96q9-15 26-11a18 18 0 0 1 34-4q17-1 23 15Z"/></g>
+<path fill="#bfd891" d="M0 152Q100 146 223 222Q318 149 420 137V288H0"/>
+<path fill="#83b578" d="M0 183Q130 154 420 245V288H0"/>
+<path fill="#508f62" d="M0 267Q290 163 420 193V288H0"/>
+<path fill="#306d50" d="M0 231Q213 195 420 260V288H0"/>
+<g id="field"></g>
+<ellipse cx="210" cy="239" rx="46" ry="6" fill="#174935" opacity=".55"/>
+<g id="seed">
+<g id="shell">
+<path d="M211 189Q218 165 203 147" stroke="#205a39" stroke-width="5" fill="none"/>
+<path fill="#388849" d="M212 166Q175 171 166 132Q209 128 212 166"/>
+<path fill="#74ae37" d="M213 173Q217 132 259 140Q248 176 213 173"/>
+<path d="M182 144Q198 151 211 166M239 150L214 172" stroke="#bde47d" stroke-width="2.5" fill="none"/>
+<ellipse cx="210" cy="218" rx="41" ry="20" fill="#194b35" opacity=".3"/>
+<g transform="rotate(-14 210 205)">
+<ellipse cx="210" cy="205" rx="37" ry="30" fill="#659732"/>
+<ellipse cx="210" cy="202" rx="36" ry="28" fill="#bbdf60"/>
+<path d="M186 193Q194 184 205 184" stroke="#edffaf" stroke-width="6" stroke-linecap="round" fill="none"/>
+</g>
+<g fill="#213e25"><circle cx="197" cy="204" r="3"/><circle cx="223" cy="204" r="3"/></g>
+<path d="M204 209Q210 217 216 209" stroke="#213e25" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M159 178l-10-6m18-7-6-10m98 29 10-6" stroke="#fff9d1" stroke-width="4" stroke-linecap="round"/>
+</g></g>
+<g id="plant"><path d="M210 237 Q195 173 211 102" stroke="#19593e" stroke-width="7" fill="none" stroke-linecap="round"/>
+<path fill="#297449" d="M205 205Q142 208 129 151Q195 151 205 205M205 184Q212 130 281 133Q262 188 205 184"/>
+<path fill="none" stroke="#90bc6d" stroke-width="2" d="M151 167L204 204M257 147L205 184"/>
+<g transform="translate(211 100)"><g id="flower"></g><g id="face"><circle r="21" fill="#ffcd54"/><path d="M-8 2Q0 13 8 2" fill="none" stroke="#603821" stroke-width="2"/><circle cx="-8" cy="-5" r="2"/><circle cx="8" cy="-5" r="2"/></g></g></g>
+<g id="stars" fill="#fffbe0"></g>
+<rect width="100%" height="100%" filter="url(#grain)" opacity=".105" style="mix-blend-mode:multiply"/>
+</svg></figure>
+<button type="button" id="action"></button><small role="status" id="hint"></small>
+<button type="button" id="alt">Use a single tap</button>
+</section>
+<button id="send">Send message →</button>
+<div id="receipt" role="status" hidden><h2>Demo submission complete</h2>No message was sent.<button id="again" type="button">Try again</button></div>
+</form>
+</main>
+<footer><span>By <b>Blooming Brands</b></span><span>UI demo · Simulated verification</span></footer>
+<script>
+const get=id=>document.getElementById(id), action=get('action'), alt=get('alt'),tabs=[...document.querySelectorAll('nav button')]
+function draw(id,n,fn){get(id).innerHTML=Array.from({length:n},(_,i)=>fn(i)).join('')}
+draw('mark',8,i=>'<ellipse ry="10" rx="5" cy="-10" transform="rotate('+45*i+')" fill="#18523c"/>')
+draw('flower',11,i=>'<ellipse ry="38" rx="20" cy="-36" transform="rotate('+360*i/11+')" fill="url(#petal)"/>')
+draw('field',84,i=>{let x=i*163%420,y=222+i*37%66;if(x>156&&x<262)return '';return '<g transform="translate('+x+' '+y+') scale('+(0.4+i%5*.2)+')"><path d="M0 0q0-8 -4-14" stroke="#a5c979" fill="none"/><circle cx="-4" cy="-14" r="4" fill="'+['#fff5ce','#ffd159','#ff9875'][i%3]+'"/></g>'})
+draw('stars',8,i=>'<path transform="translate('+(211+108*Math.cos(i*.785))+ ' '+(108+85*Math.sin(i*.785))+')" d="M0-11Q1 0 8 0Q0 1 0 11Q-1 0-8 0Q0-1 0-11"/>')
+tabs.push(tabs.splice(1,1)[0])
+const isHold=()=>mode===0||mode===3
+let formView=true
+let mode=3,frame,holding=false,done=false,running=false
+function paint(p){
+action.style.setProperty('--p',p)
+if(matchMedia('(prefers-reduced-motion:reduce)').matches&&p<1)p=0
+// Follow the same progress as the plant, from the eastern hill to the western hill.
+const t=isHold() && !matchMedia('(prefers-reduced-motion:reduce)').matches ? p : null
+const daylight=t===null ? 1 : 4*t*(1-t)
+const x=t===null ? 329 : 358-296*t
+const y=t===null ? 61 : 150+8*t-118*daylight
+get('sun').setAttribute('transform',`translate(${x} ${y})`)
+get('disc').setAttribute('fill',`rgb(255,${202+47*daylight},${100+109*daylight})`)
+const seed=mode===3
+get('seed').style.display=seed?'':'none'
+const stage=(a,b)=>Math.max(0,Math.min(1,(p-a)/(b-a)))
+if(seed){
+const size=1-stage(.04,.29), growth=stage(.21,.8)
+get('shell').setAttribute('transform',`translate(210 232) rotate(${8*Math.sin(p*28)}) scale(${size}) translate(-210 -232)`)
+get('plant').setAttribute('transform',`translate(210 237) scale(${growth}) translate(-210 -237)`)
+get('flower').parentNode.setAttribute('transform',`translate(211 100) scale(${stage(.58,1)})`)
+}else{
+get('flower').parentNode.setAttribute('transform','translate(211 100)')
+get('plant').setAttribute('transform','translate(0 '+(1-p)*52+') scale(1 '+(.78+.22*p)+')')
+}
+get('flower').setAttribute('transform','scale('+(.36+.64*p)+') rotate('+((p-1)*35)+')')
+get('face').setAttribute('transform','scale(' + (.69+.31*p) + ')');get('stars').style.opacity=seed?stage(.8,1):p
+}
+function reset(m=mode){
+cancelAnimationFrame(frame);mode=m;done=running=holding=false;paint(0)
+document.body.classList.toggle('form',formView)
+get('view').textContent=formView?'Playground':'Form demo'
+document.querySelector('h1').innerHTML=formView?'Get in <em>touch.</em>':'A little proof of <em>life.</em>'
+get('fields').hidden=get('send').hidden=!formView
+get('receipt').hidden=true
+get('send').textContent='Send message →'
+document.querySelector('section').hidden=formView&&mode===2
+tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===mode))
+action.textContent=['Hold to bloom','☐   I’m human','Try submitting','Hold to grow'][mode]
+get('hint').textContent=['Hold for 1.2 seconds to open the flower.','Select the checkbox to bloom.','Simulate a background check on submit.','Hold for 1.8 seconds to grow your seed.'][mode]
+alt.textContent=!isHold()?'Switch to Hold to Bloom':'Use a single tap'
+}
+function start(hold){
+if(done)return reset()
+if(running)return
+holding=hold;running=true
+let begin=performance.now()
+action.textContent=mode===2?'Checking…':'Growing…'
+function tick(now){
+let p=Math.min(1,Math.max(0,(now-begin)/(mode===3?1800:hold?1200:760)))
+paint(p)
+if(p<1)frame=requestAnimationFrame(tick)
+else{
+done=true;running=holding=false
+action.textContent='✓  Verified'
+if(formView&&mode===2) return finish()
+get('hint').textContent=formView?'Ready to submit.':'Demo complete. No data was sent.'
+alt.textContent='Try again'
+}}
+frame=requestAnimationFrame(tick)
+}
+tabs.forEach((t,i)=>t.onclick=()=>reset(i))
+get('view').onclick=()=>{formView=!formView;reset()}
+get('reset').onclick=()=>{get('contact').reset();reset()}
+get('again').onclick=()=>reset()
+function finish(){
+get('fields').hidden=get('send').hidden=document.querySelector('section').hidden=true
+get('receipt').hidden=false
+get('again').focus()
+}
+get('contact').onsubmit=e=>{
+e.preventDefault()
+if(!formView)return
+if(done)return finish()
+if(mode===2){get('send').textContent='Checking…';start(false);return}
+get('hint').textContent='Please verify before submitting.'
+action.focus()
+}
+alt.onclick=()=>done?reset():!isHold()?reset(0):start(false)
+action.onpointerup=release
+action.onpointerdown=e=>{if(isHold()&&!done&&e.button===0&&e.isPrimary){action.setPointerCapture(e.pointerId);start(true)}}
+function release(){if(holding)reset()}
+action.onlostpointercapture=action.onpointercancel=window.onblur=release
+action.onclick=e=>{if(!isHold()||!e.detail)start(false)}
+reset()
+</script></html>
