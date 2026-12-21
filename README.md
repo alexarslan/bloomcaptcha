@@ -15,6 +15,11 @@ npm install github:alexarslan/bloomcaptcha#v0.1.2
 npx --no-install bloomcaptcha init
 ```
 
+> [!IMPORTANT]
+> **Remember to keep `verifyBloomCaptcha()` in your backend submission handler.** The installer creates a route that issues challenges. It leaves your existing form handler unchanged. Even with `disableSubmit` and `onVerify`, a request can reach your backend directly. Await verification and reject failures before sending email, saving data or calling a webhook.
+>
+> Choose the example that matches your handler — [Server Action](#connect-a-form), [App Router POST](#app-router-route-handler), [Pages Router POST](#pages-router-api-handler) or [JSON POST](#json-submissions).
+
 **Upgrading from 0.1.1?** Run only the install command and restart Next.js. Keep your existing route and secret. Add `disableSubmit` to opt in.
 
 The CLI detects `app`, `src/app`, `pages` or `src/pages` in that order. It creates a POST route at `/api/bloomcaptcha` and adds a random `BLOOMCAPTCHA_SECRET` to `.env.local` if absent. It refuses to replace an existing route directory or file. Run it once per project and restart your dev server. For custom page extensions, adjust the generated filename.
@@ -89,6 +94,8 @@ For a standard form, add `disableSubmit` to the widget and keep your existing su
   <button type="submit">Send message</button>
 </form>
 ```
+
+**Backend step required.** In `/api/contact`, call `await verifyBloomCaptcha(...)` once per submission. See the [App Router](#app-router-route-handler) and [Pages Router](#pages-router-api-handler) examples below.
 
 After React mounts the widget, it disables submit controls inside the same form until a proof is ready. This covers submit buttons (including buttons with no explicit type), submit inputs and image inputs, including controls added later. Use `type="button"` on unrelated buttons. External buttons linked with the HTML `form` attribute are outside the observer's scope.
 
@@ -269,6 +276,7 @@ export async function POST(request: Request) {
   if (!(await verifyBloomCaptcha(data))) {
     return Response.json({ error: 'Please verify again.' }, { status: 403 })
   }
+  // Validate the fields and run your existing email or database code here.
   return Response.json({ ok: true })
 }
 ```
@@ -287,7 +295,51 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (typeof proof !== 'string' || !(await verifyBloomCaptcha(proof))) {
     return res.status(403).json({ error: 'Please verify again.' })
   }
+  // Validate the fields and run your existing email or database code here.
   return res.json({ ok: true })
+}
+```
+
+### JSON submissions
+
+If your existing form sends JSON, include the hidden proof string in the body. This example uses a React Client Component's submit handler. Attach it with `<form onSubmit={submit}>` and place `<BloomCaptcha disableSubmit />` inside the form.
+
+```tsx
+import type { FormEvent } from 'react'
+
+async function submit(event: FormEvent<HTMLFormElement>) {
+  if (event.defaultPrevented) return
+  event.preventDefault()
+  const data = new FormData(event.currentTarget)
+  const response = await fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: data.get('email'),
+      bloomcaptcha: data.get('bloomcaptcha'),
+    }),
+  })
+  if (!response.ok) {
+    // Show a retry message in your form.
+    return
+  }
+}
+```
+
+Use this JSON handler in `app/api/contact/route.ts` instead of the FormData handler above. Pass the raw proof string to the verifier.
+
+```ts
+import { verifyBloomCaptcha } from '@bloomingbrands/bloomcaptcha/server'
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null)
+  const proof = body?.bloomcaptcha
+  if (typeof proof !== 'string' || !(await verifyBloomCaptcha(proof))) {
+    return Response.json({ error: 'Please verify again.' }, { status: 403 })
+  }
+
+  // Validate body.email and run your existing email or database code here.
+  return Response.json({ ok: true })
 }
 ```
 
