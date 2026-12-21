@@ -4,15 +4,62 @@ import {solveChallenge} from 'altcha-lib'
 import {deriveKey} from 'altcha-lib/algorithms/web/pbkdf2'
 import {scene} from './scene.js'
 
-export function BloomCaptcha({variant='seed',mode='hold',theme='auto',endpoint='/api/bloomcaptcha'}) {
-  return h(Widget,{key:JSON.stringify([variant,mode,endpoint]),variant,mode,theme,endpoint})
+// Own only disabled attributes that we set. A later write from the form
+// transfers ownership back to the app, even if it also sets disabled=true.
+function lockSubmitters(form) {
+  const owned=new Set()
+  const targets=()=>Array.from(form.querySelectorAll('button,input')).filter(
+    el=>el.form===form && (el.type==='submit'||el.type==='image')
+  )
+  function reconcile(records,locked=true) {
+    for(const record of records){
+      if(record.attributeName==='disabled')owned.delete(record.target)
+    }
+    const buttons=new Set(locked?targets():[])
+    for(const el of owned){
+      if(!buttons.has(el)){
+        el.disabled=false
+        owned.delete(el)
+      }
+    }
+    for(const el of buttons){
+      if(!el.disabled){
+        el.disabled=true
+        owned.add(el)
+      }
+    }
+    // Discard the mutations made above, keeping app writes distinct.
+    observer.takeRecords()
+  }
+  const observer=new MutationObserver(records=>reconcile(records))
+  observer.observe(form,{subtree:true,childList:true,attributeFilter:['disabled','type','form']})
+  reconcile([])
+  return ()=>{
+    const pending=observer.takeRecords()
+    observer.disconnect()
+    reconcile(pending,false)
+  }
 }
 
-function Widget({variant,mode,theme,endpoint}) {
+export function BloomCaptcha({variant='seed',mode='hold',theme='auto',endpoint='/api/bloomcaptcha',...options}) {
+  return h(Widget,{...options,key:JSON.stringify([variant,mode,endpoint]),variant,mode,theme,endpoint})
+}
+
+function Widget({variant,mode,theme,endpoint,disableSubmit=false,onVerify,onExpire,onError}) {
   const id='bc'+useId().replace(/[^a-zA-Z0-9_-]/g,'')+'-'
   const art=useRef(null),field=useRef(null),button=useRef(null),controls=useRef({})
   const [status,setStatus]=useState('idle')
   const [dark,setDark]=useState(false)
+  const callbacks=useRef({})
+  useEffect(()=>{callbacks.current={onVerify,onExpire,onError}})
+  const ready=status==='ready'
+  useEffect(()=>{
+    const form=field.current.form
+    if(disableSubmit && !ready && form)return lockSubmitters(form)
+  },[disableSubmit,ready])
+  useEffect(()=>{
+    if(ready)callbacks.current.onVerify?.()
+  },[ready])
   const automatic=mode==='auto'||variant==='invisible'
   const hold=!automatic && mode==='hold' && variant!=='checkbox'
   const seed=variant==='seed'
@@ -27,8 +74,10 @@ function Widget({variant,mode,theme,endpoint}) {
   useEffect(()=>{
     const input=field.current,form=input.form
     const paint=art.current?scene(art.current,id,seed):()=>{}
-    let active,frame,timer,pressing=false
-    function clear(){
+    let active,frame,timer,pressing=false,prepared=false
+    function clear(reason){
+      const notify=prepared && reason
+      prepared=false
       active?.abort()
       active=null
       cancelAnimationFrame(frame)
@@ -37,9 +86,10 @@ function Widget({variant,mode,theme,endpoint}) {
       input.value=''
       paint(0)
       button.current?.style.setProperty('--progress','0%')
+      if(notify)callbacks.current.onExpire?.(reason)
     }
-    function reset(){
-      clear()
+    function reset(reason){
+      clear(reason)
       setStatus('idle')
     }
     function release(){if(pressing)reset()}
@@ -61,19 +111,21 @@ function Widget({variant,mode,theme,endpoint}) {
       })
       try {
         const response=await fetch(endpoint,{method:'POST',signal:controller.signal,cache:'no-store'})
-        if(!response.ok)throw Error()
+        if(!response.ok)throw Error('Challenge request failed (HTTP '+response.status+')')
         const challenge=await response.json()
         const solution=await solveChallenge({challenge,deriveKey,controller,timeout:20000})
-        if(!solution)throw Error()
+        if(!solution)throw Error('Challenge could not be solved')
         await animation
         if(controller.signal.aborted)return
         input.value=JSON.stringify({challenge,solution})
+        prepared=true
         setStatus('ready')
-        timer=setTimeout(()=>{clear();setStatus('expired')},150000)
-      } catch {
+        timer=setTimeout(()=>{clear('timeout');setStatus('expired')},150000)
+      } catch (error) {
         if(controller.signal.aborted)return
         clear()
         setStatus('error')
+        callbacks.current.onError?.(error instanceof Error ? error : new Error('Challenge failed'))
       }
     }
     function submit(event){
@@ -84,23 +136,22 @@ function Widget({variant,mode,theme,endpoint}) {
       }else{
         // Allow native submission and React form actions to read the proof first.
         clearTimeout(timer)
-        timer=setTimeout(reset,0)
+        timer=setTimeout(()=>{reset('submit');if(automatic)start()},0)
       }
     }
-    function restart(){reset();if(automatic)start()}
+    function restart(){reset('reset');if(automatic)start()}
     controls.current={start,release}
     form?.addEventListener('submit',submit,true)
     form?.addEventListener('reset',restart)
     window.addEventListener('blur',release)
     if(automatic)start()
     return ()=>{
-      clear()
+      clear('unmount')
       form?.removeEventListener('submit',submit,true)
       form?.removeEventListener('reset',restart)
       window.removeEventListener('blur',release)
     }
   },[])
-  const ready=status==='ready'
   const label={working:automatic?'Checking…':'Growing…',checking:'Checking…',ready:'✓ Ready',error:'Retry check',expired:'Refresh check'}[status] ||
     (variant==='checkbox'?'☐ I’m human':automatic?'Check now':(hold?'Hold':'Tap')+(seed?' to grow':' to bloom'))
   const control=h('button',{type:'button',ref:button,disabled:ready,

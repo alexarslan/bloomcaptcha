@@ -4,16 +4,18 @@ A plant grows as your visitor holds a button. A separate [ALTCHA](https://github
 
 **Early release by Blooming Brands.** Proof of work adds a cost to automation. A bot can still solve it. Keep server validation and rate limits on both your challenge and submission routes.
 
-[Install](#install-from-github) · [Form setup](#connect-a-form) · [Props](#component-reference) · [All combinations](#variant-and-mode-combinations) · [Server API](#server-api) · [Troubleshooting](#troubleshooting) · [Deployment](#deployment-limits)
+[Install](#install-from-github) · [Form setup](#connect-a-form) · [Props](#component-reference) · [Disable submit](#disable-submit-until-the-check-is-ready) · [Callbacks](#callbacks-and-custom-submission) · [All combinations](#variant-and-mode-combinations) · [Server API](#server-api) · [Troubleshooting](#troubleshooting) · [Deployment](#deployment-limits)
 
 ## Install from GitHub
 
 Run in the Next.js project root, beside `package.json`. Use Node 20+ compatible with your Next.js release, React 18+, and HTTPS or localhost. The scoped package is installed directly from this repository. No npm registry release is required.
 
 ```sh
-npm install github:alexarslan/bloomcaptcha#v0.1.1
+npm install github:alexarslan/bloomcaptcha#v0.1.2
 npx --no-install bloomcaptcha init
 ```
+
+**Upgrading from 0.1.1?** Run only the install command and restart Next.js. Keep your existing route and secret. Add `disableSubmit` to opt in.
 
 The CLI detects `app`, `src/app`, `pages` or `src/pages` in that order. It creates a POST route at `/api/bloomcaptcha` and adds a random `BLOOMCAPTCHA_SECRET` to `.env.local` if absent. It refuses to replace an existing route directory or file. Run it once per project and restart your dev server. For custom page extensions, adjust the generated filename.
 
@@ -39,7 +41,7 @@ export default function Contact() {
   return (
     <form action={submit}>
       <label>Email <input type="email" name="email" required /></label>
-      <BloomCaptcha variant="seed" mode="hold" theme="auto" />
+      <BloomCaptcha variant="seed" mode="hold" theme="auto" disableSubmit />
       <button type="submit">Send message</button>
     </form>
   )
@@ -52,7 +54,7 @@ Use one widget per form. For a custom JavaScript submit handler, respect `event.
 
 ## Component reference
 
-All four props are optional. Values are case-sensitive. These two examples are equivalent. Pick one per form.
+All eight props are optional. Values are case-sensitive. These two examples are equivalent. Pick one per form.
 
 ```tsx
 <BloomCaptcha />
@@ -71,6 +73,98 @@ All four props are optional. Values are case-sensitive. These two examples are e
 | `mode` | `"hold"`, `"tap"`, `"auto"` | `"hold"` | How the check starts |
 | `theme` | `"light"`, `"dark"`, `"auto"` | `"auto"` | Widget colors |
 | `endpoint` | A URL string for the challenge route | `"/api/bloomcaptcha"` | Where the browser requests a challenge |
+| `disableSubmit` | `boolean` | `false` | Disable submit controls until a proof is ready |
+| `onVerify` | `() => void` | unset | Notify the form when a proof is ready |
+| `onExpire` | `(reason) => void` | unset | Clear readiness when the proof is removed |
+| `onError` | `(error: Error) => void` | unset | Report a client check failure |
+
+### Disable submit until the check is ready
+
+For a standard form, add `disableSubmit` to the widget and keep your existing submit button. No callback or client-side state is required.
+
+```tsx
+<form action="/api/contact" method="post">
+  <input type="email" name="email" required />
+  <BloomCaptcha disableSubmit />
+  <button type="submit">Send message</button>
+</form>
+```
+
+After React mounts the widget, it disables submit controls inside the same form until a proof is ready. This covers submit buttons (including buttons with no explicit type), submit inputs and image inputs, including controls added later. Use `type="button"` on unrelated buttons. External buttons linked with the HTML `form` attribute are outside the observer's scope.
+
+BloomCaptcha releases only the buttons it disabled. Existing disabled controls remain disabled, and native validation such as `required` still runs. If your form already owns a complex disabled state, use the controlled example below. To start disabled even before hydration, render the button with `disabled={!ready}` in your own component.
+
+Without `disableSubmit`, buttons retain their normal appearance. Either way, after mount BloomCaptcha calls `preventDefault()` on an early submit event. Use `form.requestSubmit()` for programmatic submissions. Direct `form.submit()` and independent requests bypass the submit event. **Always call the server verifier before sending email or writing data.**
+
+### Callbacks and custom submission
+
+Callbacks require a Client Component in the App Router. Use them for UI state, feedback and integration with existing validation.
+
+| Callback | When it runs |
+| --- | --- |
+| `onVerify()` | Once when the hidden proof is ready. It takes no arguments. The server has not accepted the proof yet. |
+| `onExpire(reason)` | When a ready proof is cleared. The reason is `"timeout"`, `"reset"`, `"submit"` or `"unmount"`. Changing variant, mode or endpoint remounts the widget. |
+| `onError(error)` | When challenge retrieval or solving fails. The argument is an Error. Handle server rejections separately in your submit handler. |
+
+Releasing a hold early does not fire an error. A submit event with a ready proof schedules a reset even if your own handler prevents navigation. Capture the form data before the first `await`. Automatic mode starts a fresh check after a submission or form reset if the widget stays mounted.
+
+The example below combines readiness with a pending request and a required email field. It uses the [App Router route handler](#app-router-route-handler) below. The button's state is controlled by React, so leave `disableSubmit` off.
+
+```tsx
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { BloomCaptcha } from '@bloomingbrands/bloomcaptcha'
+
+export default function ContactForm() {
+  const [ready, setReady] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [message, setMessage] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    if (event.defaultPrevented) return
+    event.preventDefault()
+    if (!ready || sending) return
+
+    const body = new FormData(event.currentTarget)
+    setSending(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/contact', { method: 'POST', body })
+      setMessage(response.ok ? 'Request accepted.' : 'Please verify again and retry.')
+    } catch {
+      setMessage('Connection failed. Please try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <label>Email <input type="email" name="email" required /></label>
+      <BloomCaptcha
+        variant="seed"
+        mode="hold"
+        onVerify={() => { setReady(true); setMessage('') }}
+        onExpire={(reason) => {
+          setReady(false)
+          if (reason === 'timeout') setMessage('Please verify again.')
+        }}
+        onError={() => {
+          setReady(false)
+          setMessage('Check failed. Please retry.')
+        }}
+      />
+      <button type="submit" disabled={!ready || sending}>
+        {sending ? 'Sending…' : 'Send message'}
+      </button>
+      <p role="status">{message}</p>
+    </form>
+  )
+}
+```
+
+For React Hook Form or another library that runs asynchronous validation, capture `new FormData(event.currentTarget)` synchronously in the outer submit handler before calling the library's handler. Pass the captured proof with the validated fields. The hidden field is named `bloomcaptcha` and may be absent from a library's registered values. A validation failure after the submit event requires another check.
 
 ### Variant and mode combinations
 
@@ -150,7 +244,7 @@ export function ContactCheck() {
 }
 ```
 
-Version 0.1.1 accepts only the four documented props. For spacing or width, wrap the component in a styled container. It does not forward `className`, `style`, `name` or arbitrary attributes. There are no configurable durations, custom labels, color props or verification callbacks in this release.
+Version 0.1.2 accepts the eight documented props. For spacing or width, wrap the component in a styled container. It does not forward `className`, `style`, `name` or arbitrary attributes. There are no configurable durations, custom labels, or color props in this release.
 
 ## Server API
 
@@ -219,4 +313,4 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
 Open [index.html](./index.html) locally for the **simulated** form and artwork. The HTML demo does not use the package or send data. The React component above uses the real challenge route.
 
-Run `npm ci` and `npm test` in this repo to exercise the verifier. For local installation, run `npm pack`, then in the target project run `npm install /absolute/path/to/bloomingbrands-bloomcaptcha-0.1.1.tgz` followed by the same init command.
+Run `npm ci` and `npm test` in this repo to exercise the verifier. For local installation, run `npm pack`, then in the target project run `npm install /absolute/path/to/bloomingbrands-bloomcaptcha-0.1.2.tgz` followed by the same init command.
